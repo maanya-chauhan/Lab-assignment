@@ -1,0 +1,15 @@
+def fractional_knapsack(values, weights, capacity):
+    items = list(zip(values, weights))
+    items.sort(key=lambda x: x[0]/x[1], reverse=True)
+    
+    total = 0
+    
+    for v, w in items:
+        if capacity >= w:
+            total += v
+            capacity -= w
+        else:
+            total += v * (capacity / w)
+            break
+    
+    return total
