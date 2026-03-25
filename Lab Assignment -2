@@ -1,0 +1,215 @@
+import time
+import random
+import numpy as np
+import matplotlib.pyplot as plt
+import heapq
+from itertools import combinations
+
+# ---------------- DIVIDE & CONQUER ----------------
+
+def binary_search(arr, target, low, high):
+    if low > high:
+        return -1
+    mid = (low + high) // 2
+    if arr[mid] == target:
+        return mid
+    elif arr[mid] > target:
+        return binary_search(arr, target, low, mid - 1)
+    else:
+        return binary_search(arr, target, mid + 1, high)
+
+def merge_sort(arr):
+    if len(arr) <= 1:
+        return arr
+    mid = len(arr)//2
+    return merge(merge_sort(arr[:mid]), merge_sort(arr[mid:]))
+
+def merge(left, right):
+    result = []
+    i = j = 0
+    while i < len(left) and j < len(right):
+        if left[i] < right[j]:
+            result.append(left[i]); i += 1
+        else:
+            result.append(right[j]); j += 1
+    return result + left[i:] + right[j:]
+
+def quick_sort(arr):
+    if len(arr) <= 1:
+        return arr
+    pivot = arr[len(arr)//2]
+    left = [x for x in arr if x < pivot]
+    mid = [x for x in arr if x == pivot]
+    right = [x for x in arr if x > pivot]
+    return quick_sort(left) + mid + quick_sort(right)
+
+def max_min(arr, low, high):
+    if low == high:
+        return arr[low], arr[low]
+    if high == low + 1:
+        return max(arr[low], arr[high]), min(arr[low], arr[high])
+    mid = (low + high)//2
+    max1, min1 = max_min(arr, low, mid)
+    max2, min2 = max_min(arr, mid+1, high)
+    return max(max1, max2), min(min1, min2)
+
+def strassen(A, B):
+    n = len(A)
+    if n == 1:
+        return A * B
+    mid = n // 2
+    A11, A12, A21, A22 = A[:mid,:mid], A[:mid,mid:], A[mid:,:mid], A[mid:,mid:]
+    B11, B12, B21, B22 = B[:mid,:mid], B[:mid,mid:], B[mid:,:mid], B[mid:,mid:]
+    M1 = strassen(A11+A22, B11+B22)
+    M2 = strassen(A21+A22, B11)
+    M3 = strassen(A11, B12-B22)
+    M4 = strassen(A22, B21-B11)
+    M5 = strassen(A11+A12, B22)
+    M6 = strassen(A21-A11, B11+B12)
+    M7 = strassen(A12-A22, B21+B22)
+    C11 = M1+M4-M5+M7
+    C12 = M3+M5
+    C21 = M2+M4
+    C22 = M1-M2+M3+M6
+    return np.vstack((np.hstack((C11,C12)), np.hstack((C21,C22))))
+
+# ---------------- GREEDY ----------------
+
+def fractional_knapsack(values, weights, capacity):
+    items = sorted(zip(values, weights), key=lambda x: x[0]/x[1], reverse=True)
+    total = 0
+    for v, w in items:
+        if capacity >= w:
+            total += v; capacity -= w
+        else:
+            total += v * (capacity / w)
+            break
+    return total
+
+def activity_selection(start, end):
+    activities = sorted(zip(start, end), key=lambda x: x[1])
+    selected = [activities[0]]
+    last_end = activities[0][1]
+    for i in range(1, len(activities)):
+        if activities[i][0] >= last_end:
+            selected.append(activities[i])
+            last_end = activities[i][1]
+    return selected
+
+class Node:
+    def __init__(self, char, freq):
+        self.char = char
+        self.freq = freq
+        self.left = self.right = None
+    def __lt__(self, other):
+        return self.freq < other.freq
+
+def huffman(chars, freqs):
+    heap = [Node(c,f) for c,f in zip(chars,freqs)]
+    heapq.heapify(heap)
+    while len(heap) > 1:
+        l = heapq.heappop(heap)
+        r = heapq.heappop(heap)
+        m = Node(None, l.freq+r.freq)
+        m.left, m.right = l, r
+        heapq.heappush(heap, m)
+    return heap[0]
+
+def print_codes(root, code=""):
+    if root:
+        if root.char:
+            print(root.char, code)
+        print_codes(root.left, code+"0")
+        print_codes(root.right, code+"1")
+
+# ---------------- DYNAMIC PROGRAMMING ----------------
+
+def lcs(X, Y):
+    m, n = len(X), len(Y)
+    dp = [[0]*(n+1) for _ in range(m+1)]
+    for i in range(m):
+        for j in range(n):
+            if X[i] == Y[j]:
+                dp[i+1][j+1] = dp[i][j] + 1
+            else:
+                dp[i+1][j+1] = max(dp[i][j+1], dp[i+1][j])
+    return dp[m][n]
+
+def knapsack(weights, values, W):
+    n = len(weights)
+    dp = [[0]*(W+1) for _ in range(n+1)]
+    for i in range(1, n+1):
+        for w in range(W+1):
+            if weights[i-1] <= w:
+                dp[i][w] = max(values[i-1]+dp[i-1][w-weights[i-1]], dp[i-1][w])
+            else:
+                dp[i][w] = dp[i-1][w]
+    return dp[n][W]
+
+def matrix_chain(p):
+    n = len(p)
+    dp = [[0]*n for _ in range(n)]
+    for l in range(2, n):
+        for i in range(1, n-l+1):
+            j = i+l-1
+            dp[i][j] = float('inf')
+            for k in range(i, j):
+                dp[i][j] = min(dp[i][j],
+                               dp[i][k]+dp[k+1][j]+p[i-1]*p[k]*p[j])
+    return dp[1][n-1]
+
+# ---------------- TSP ----------------
+
+def tsp(graph):
+    n = len(graph)
+    dp = {}
+    for i in range(1, n):
+        dp[(1<<i, i)] = (graph[0][i], 0)
+    for r in range(2, n):
+        for subset in combinations(range(1,n), r):
+            bits = sum(1<<b for b in subset)
+            for j in subset:
+                prev = bits & ~(1<<j)
+                dp[(bits,j)] = min(
+                    (dp[(prev,k)][0]+graph[k][j], k)
+                    for k in subset if k != j
+                )
+    bits = (1<<n)-2
+    return min(dp[(bits,j)][0]+graph[j][0] for j in range(1,n))
+
+# ---------------- PERFORMANCE ----------------
+
+def measure(func, arr):
+    start = time.time()
+    func(arr)
+    return time.time() - start
+
+sizes = [100, 500, 1000]
+merge_times = []
+quick_times = []
+
+for size in sizes:
+    arr = [random.randint(1,10000) for _ in range(size)]
+    merge_times.append(measure(merge_sort, arr))
+    quick_times.append(measure(quick_sort, arr))
+
+plt.plot(sizes, merge_times)
+plt.plot(sizes, quick_times)
+plt.xlabel("Input Size")
+plt.ylabel("Time")
+plt.title("Merge vs Quick Sort")
+plt.show()
+
+# ---------------- SAMPLE RUNS ----------------
+
+print("LCS:", lcs("ABCBDAB", "BDCAB"))
+print("Knapsack:", knapsack([2,3,4], [40,50,60], 5))
+print("Matrix Chain:", matrix_chain([10,20,30,40]))
+
+graph = [
+    [0,10,15,20],
+    [10,0,35,25],
+    [15,35,0,30],
+    [20,25,30,0]
+]
+print("TSP Cost:", tsp(graph))
