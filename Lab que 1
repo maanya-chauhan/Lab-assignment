@@ -1,0 +1,46 @@
+def job_sequencing(jobs):
+    """
+    jobs = list of tuples (job_id, deadline, profit)
+    """
+    
+    # Step 1: Sort jobs by profit (descending)
+    jobs.sort(key=lambda x: x[2], reverse=True)
+    
+    # Step 2: Find max deadline
+    max_deadline = max(job[1] for job in jobs)
+    
+    # Step 3: Create slots
+    slots = [None] * (max_deadline + 1)
+    total_profit = 0
+    
+    # Step 4: Assign jobs
+    for job in jobs:
+        job_id, deadline, profit = job
+        
+        # Try to place job in latest possible slot
+        for j in range(deadline, 0, -1):
+            if slots[j] is None:
+                slots[j] = job_id
+                total_profit += profit
+                break
+    
+    # Filter scheduled jobs
+    scheduled_jobs = [job for job in slots if job is not None]
+    
+    return scheduled_jobs, total_profit
+
+
+# ---------------- SAMPLE RUN ----------------
+
+jobs = [
+    ('J1', 2, 100),
+    ('J2', 1, 50),
+    ('J3', 2, 10),
+    ('J4', 1, 20),
+    ('J5', 3, 30)
+]
+
+result, profit = job_sequencing(jobs)
+
+print("Selected Jobs:", result)
+print("Total Profit:", profit)
